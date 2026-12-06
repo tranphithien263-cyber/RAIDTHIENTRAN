@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discord Token Sender</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container { max-width: 900px; margin: 0 auto; }
+  h1 {
+    text-align: center;
+    color: #7289da;
+    margin-bottom: 8px;
+    font-size: 28px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #888;
+    margin-bottom: 24px;
+    font-size: 13px;
+  }
+  .card {
+    background: #16213e;
+    border: 1px solid #2a2a4a;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 16px;
+    color: #7289da;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card h2 .num {
+    background: #7289da;
+    color: #1a1a2e;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: bold;
+  }
+  input[type="file"] {
+    width: 100%;
+    padding: 12px;
+    background: #0f3460;
+    border: 1px dashed #7289da;
+    border-radius: 8px;
+    color: #e0e0e0;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  input[type="file"]::file-selector-button {
+    background: #7289da;
+    color: #fff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-right: 12px;
+    font-weight: bold;
+  }
+  textarea, input[type="text"] {
+    width: 100%;
+    padding: 10px;
+    background: #0f3460;
+    border: 1px solid #2a2a4a;
+    border-radius: 8px;
+    color: #e0e0e0;
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+  }
+  textarea:focus, input[type="text"]:focus {
+    outline: none;
+    border-color: #7289da;
+  }
+  textarea { min-height: 100px; }
+  .hint { font-size: 12px; color: #888; margin-top: 6px; }
+  .token-count {
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: #0f3460;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #4ade80;
+  }
+  .row { display: flex; gap: 12px; }
+  .row > * { flex: 1; }
+  button {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #7289da, #5865f2);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+    margin-top: 8px;
+  }
+  button:hover { opacity: 0.9; }
+  button:active { transform: scale(0.98); }
+  button:disabled {
+    background: #444;
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  button.stop-btn {
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    margin-top: 12px;
+  }
+  #log {
+    background: #0a0a15;
+    border: 1px solid #2a2a4a;
+    border-radius: 8px;
+    padding: 12px;
+    height: 300px;
+    overflow-y: auto;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .log-line { margin-bottom: 2px; word-break: break-all; }
+  .log-ok { color: #4ade80; }
+  .log-err { color: #f87171; }
+  .log-warn { color: #fbbf24; }
+  .log-info { color: #60a5fa; }
+  .log-time { color: #666; margin-right: 8px; }
+  .stats {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .stat-box {
+    flex: 1;
+    min-width: 100px;
+    background: #0f3460;
+    padding: 10px;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .stat-box .val { font-size: 20px; font-weight: bold; }
+  .stat-box .lbl { font-size: 11px; color: #888; margin-top: 2px; }
+  .stat-ok .val { color: #4ade80; }
+  .stat-fail .val { color: #f87171; }
+  .stat-rl .val { color: #fbbf24; }
+  .stat-kick .val { color: #dc2626; }
+  .warn {
+    background: #3a1f1f;
+    border: 1px solid #7f1d1d;
+    color: #fca5a5;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>⚡ Discord Token Sender</h1>
+  <p class="subtitle">Upload .txt → cấu hình → gửi</p>
+
+  <div class="warn">
+    ⚠️ Tool chạy <b>trực tiếp từ trình duyệt</b> của bạn (IP của bạn). Discord sẽ thấy request từ browser thật. Nhưng token vẫn có thể bị kick nếu spam quá nhanh — giữ delay ≥ 5s để sống lâu.
+  </div>
+
+  <div class="card">
+    <h2><span class="num">1</span> Upload tokens.txt</h2>
+    <input type="file" id="tokenFile" accept=".txt">
+    <p class="hint">Mỗi dòng 1 token Discord. File .txt thôi.</p>
+    <div class="token-count" id="tokenCount" style="display:none;"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span> Nội dung gửi</h2>
+    <textarea id="content" placeholder="Mỗi dòng 1 câu. Random khi gửi.&#10;Ví dụ:&#10;hello&#10;spam test&#10;nội dung 3"></textarea>
+    <p class="hint">Mỗi dòng = 1 message. Tool random dòng mỗi lần gửi.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span> Cấu hình</h2>
+    <div class="row">
+      <div>
+        <label class="hint">Delay (vd: 5s, 500ms, 1m, random:3-10s)</label>
+        <input type="text" id="delay" value="5s">
+      </div>
+      <div>
+        <label class="hint">Channel ID hoặc link box</label>
+        <input type="text" id="channel" placeholder="https://discord.com/channels/... hoặc ID">
+      </div>
+    </div>
+    <p class="hint" style="margin-top:8px;">Số message mỗi token: <input type="number" id="perToken" value="5" min="1" max="1000" style="width:80px; padding:4px; background:#0f3460; border:1px solid #2a2a4a; border-radius:4px; color:#e0e0e0;"></p>
+  </div>
+
+  <button id="startBtn" disabled>▶ BẮT ĐẦU GỬI</button>
+  <button id="stopBtn" class="stop-btn" style="display:none;">■ DỪNG</button>
+
+  <div class="card" style="margin-top:16px;">
+    <h2>📊 Log</h2>
+    <div class="stats">
+      <div class="stat-box stat-ok"><div class="val" id="statOk">0</div><div class="lbl">Thành công</div></div>
+      <div class="stat-box stat-fail"><div class="val" id="statFail">0</div><div class="lbl">Lỗi</div></div>
+      <div class="stat-box stat-rl"><div class="val" id="statRl">0</div><div class="lbl">Rate limit</div></div>
+      <div class="stat-box stat-kick"><div class="val" id="statKick">0</div><div class="lbl">Token chết</div></div>
+    </div>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+// ============ STATE ============
+let tokens = [];
+let contents = [];
+let running = false;
+let delaySpec = { type: 'fixed', val: 5 };
+let channelId = '';
+let perToken = 5;
+let stats = { ok: 0, fail: 0, rl: 0, kick: 0 };
+let workers = [];
+
+// ============ HELPERS ============
+function log(msg, type = 'info') {
+  const el = document.getElementById('log');
+  const time = new Date().toLocaleTimeString('vi-VN');
+  const div = document.createElement('div');
+  div.className = 'log-line log-' + type;
+  div.innerHTML = `<span class="log-time">[${time}]</span>${msg}`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  // giới hạn 500 dòng
+  while (el.children.length > 500) el.removeChild(el.firstChild);
+}
+
+function updateStats() {
+  document.getElementById('statOk').textContent = stats.ok;
+  document.getElementById('statFail').textContent = stats.fail;
+  document.getElementById('statRl').textContent = stats.rl;
+  document.getElementById('statKick').textContent = stats.kick;
+}
+
+function parseDelay(s) {
+  s = s.trim().toLowerCase();
+  if (s.startsWith('random:')) {
+    const rng = s.replace('random:', '').trim();
+    if (rng.includes('-')) {
+      const [a, b] = rng.split('-');
+      const pa = parseDelay(a);
+      const pb = parseDelay(b);
+      if (pa && pb) return { type: 'random', min: pa.val, max: pb.val };
+    }
+    return null;
+  }
+  const m = s.match(/^([\d.]+)(ms|s|m)?$/);
+  if (!m) return null;
+  let val = parseFloat(m[1]);
+  const unit = m[2] || 's';
+  if (unit === 'ms') val /= 1000;
+  else if (unit === 'm') val *= 60;
+  return { type: 'fixed', val };
+}
+
+function getDelayMs() {
+  if (delaySpec.type === 'fixed') return delaySpec.val * 1000;
+  const base = (delaySpec.min + Math.random() * (delaySpec.max - delaySpec.min)) * 1000;
+  return base;
+}
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+function randomUA() {
+  const uas = [
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+  ];
+  return uas[Math.floor(Math.random() * uas.length)];
+}
+
+// ============ SEND (via Discord API) ============
+async function sendMessage(token, channelId, content, idx) {
+  const url = `https://discord.com/api/v10/channels/${channelId}/messages`;
+  const nonce = String(Date.now()) + String(Math.floor(Math.random() * 9000) + 1000);
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'Accept': '*/*',
+        'X-Discord-Locale': 'en-US',
+        'X-Super-Properties': 'eyJvcyI6IldpbmRvd3MiLCJicm93c2VyIjoiQ2hyb21lIiwiZGV2aWNlIjoiIiwic3lzdGVtX2xvY2FsZSI6ImVuLVVTIiwiaGFzX2NsaWVudF9tb2RzIjpmYWxzZSwiYnJvd3Nlcl91c2VyX2FnZW50IjoiTW96aWxsYS81LjAgKFdpbmRvd3MgTlQgMTAuMDsgV2luNjQ7IHg2NCkgQXBwbGVXZWJLaXQvNTM3LjM2IChLSFRNTCwgbGlrZSBHZWNrbykgQ2hyb21lLzEyMi4wLjAuMCBTYWZhcmkvNTM3LjM2IiwiYnJvd3Nlcl92ZXJzaW9uIjoiMTIyLjAuMC4wIiwib3NfdmVyc2lvbiI6IjEwIiwicmVmZXJyZXIiOiIiLCJyZWZlcnJpbmdfZG9tYWluIjoiIiwicmVmZXJyZXJfY3VycmVudCI6IiIsInJlZmVycmluZ19kb21haW5fY3VycmVudCI6IiIsInJlbGVhc2VfY2hhbm5lbCI6InN0YWJsZSIsImNsaWVudF9idWlsZF9udW1iZXIiOjI1MzQ4NSwiY2xpZW50X2V2ZW50X3NvdXJjZSI6bnVsbH0=',
+        'Origin': 'https://discord.com',
+        'Referer': `https://discord.com/channels/@me/${channelId}`,
+      },
+      body: JSON.stringify({ content, tts: false, nonce }),
+    });
+
+    if (res.status === 200 || res.status === 201) {
+      stats.ok++;
+      updateStats();
+      log(`✅ [${idx}] OK: ${content.substring(0, 40)}`, 'ok');
+      return { status: 'ok' };
+    }
+    if (res.status === 429) {
+      const data = await res.json().catch(() => ({}));
+      const retry = (data.retry_after || 3) * 1000;
+      stats.rl++;
+      updateStats();
+      log(`⚠️ [${idx}] RATE LIMIT, chờ ${(retry/1000).toFixed(1)}s`, 'warn');
+      return { status: 'rl', retry };
+    }
+    if (res.status === 401) {
+      stats.kick++;
+      updateStats();
+      log(`💀 [${idx}] TOKEN DIE (401)`, 'err');
+      return { status: 'kick' };
+    }
+    const err = await res.json().catch(() => res.text());
+    stats.fail++;
+    updateStats();
+    log(`❌ [${idx}] FAIL ${res.status}: ${JSON.stringify(err).substring(0, 100)}`, 'err');
+    return { status: 'err' };
+  } catch (e) {
+    stats.fail++;
+    updateStats();
+    log(`❌ [${idx}] NETWORK: ${e.message}`, 'err');
+    return { status: 'err' };
+  }
+}
+
+// ============ WORKER ============
+async function worker(token, tokenIdx) {
+  for (let i = 0; i < perToken; i++) {
+    if (!running) return;
+    const content = contents[Math.floor(Math.random() * contents.length)];
+    const idx = `${tokenIdx}.${i + 1}`;
+    const r = await sendMessage(token, channelId, content, idx);
+
+    if (r.status === 'kick') return;
+    if (r.status === 'rl') await sleep(r.retry + 500);
+
+    // jitter ±25%
+    const base = getDelayMs();
+    const jitter = (Math.random() - 0.5) * 0.5 * base;
+    await sleep(Math.max(300, base + jitter));
+  }
+}
+
+// ============ MAIN ============
+document.getElementById('tokenFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  tokens = text.split('\n')
+    .map(t => t.trim())
+    .filter(t => t && !t.startsWith('#') && /^[\w-]{20,}\.[\w-]{6,}\.[\w-]{25,}$/.test(t));
+  const uniq = [...new Set(tokens)];
+  tokens = uniq;
+  const el = document.getElementById('tokenCount');
+  el.style.display = 'block';
+  el.textContent = `✓ Đã load ${tokens.length} token hợp lệ`;
+  checkReady();
+});
+
+document.getElementById('delay').addEventListener('input', () => {
+  const parsed = parseDelay(document.getElementById('delay').value);
+  document.getElementById('delay').style.borderColor = parsed ? '#4ade80' : '#f87171';
+});
+
+document.getElementById('content').addEventListener('input', checkReady);
+document.getElementById('channel').addEventListener('input', checkReady);
+document.getElementById('perToken').addEventListener('input', checkReady);
+
+function checkReady() {
+  const hasTokens = tokens.length > 0;
+  const hasContent = document.getElementById('content').value.trim().length > 0;
+  const hasChannel = document.getElementById('channel').value.trim().length > 0;
+  const hasDelay = parseDelay(document.getElementById('delay').value) !== null;
+  document.getElementById('startBtn').disabled = !(hasTokens && hasContent && hasChannel && hasDelay);
+}
+
+document.getElementById('startBtn').addEventListener('click', async () => {
+  // parse config
+  const raw = document.getElementById('channel').value.trim();
+  const m = raw.match(/\/channels\/\d+\/(\d+)/);
+  channelId = m ? m[1] : (raw.match(/^\d+$/) ? raw : null);
+  if (!channelId) {
+    log('❌ Channel không hợp lệ', 'err');
+    return;
+  }
+  contents = document.getElementById('content').value.split('\n').map(c => c.trim()).filter(c => c);
+  perToken = parseInt(document.getElementById('perToken').value) || 5;
+  delaySpec = parseDelay(document.getElementById('delay').value);
+
+  running = true;
+  stats = { ok: 0, fail: 0, rl: 0, kick: 0 };
+  updateStats();
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('stopBtn').style.display = 'block';
+
+  log(`🚀 Bắt đầu: ${tokens.length} token × ${perToken} msg = ${tokens.length * perToken} message`, 'info');
+  log(`📍 Channel: ${channelId} | Delay: ${document.getElementById('delay').value}`, 'info');
+
+  // mỗi token 1 worker, chạy song song
+  workers = tokens.map((tok, i) => worker(tok, i + 1));
+
+  // chờ tất cả xong
+  await Promise.allSettled(workers);
+
+  if (running) {
+    log('🏁 HOÀN TẤT', 'info');
+  } else {
+    log('🛑 Đã dừng', 'warn');
+  }
+  running = false;
+  document.getElementById('startBtn').style.display = 'block';
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('stopBtn').style.display = 'none';
+});
+
+document.getElementById('stopBtn').addEventListener('click', () => {
+  running = false;
+  log('🛑 Đang dừng... (chờ request hiện tại xong)', 'warn');
+});
+</script>
+</body>
+  </html>
